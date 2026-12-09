@@ -7,6 +7,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- The Docker image is built on Ruby 3.4.13, Alpine 3.25 and Bundler 4.1.0, up
+  from Ruby 3.4.12 and Bundler 4.0. Yarn, used only for the Playwright tests,
+  is 4.19.0.
+- Updated Ruby gems and JavaScript dependencies within their current version
+  constraints, including Puma 7.2.4 and `lr_common_styles` 3.1.1 (packaging
+  changes only).
+
+### Fixed
+
+- The Alpine version set in the `Dockerfile` now applies. The `Makefile` passed
+  an empty `ALPINE_VERSION` build argument, so images were built on whatever
+  Alpine release `ruby:<version>-alpine` pointed to at build time.
+
+### Security
+
+- Updated Ruby gems to clear the open Dependabot alerts: `rack` 3.2.9,
+  `addressable` 2.10.0, `websocket-driver` 0.9.2, `websocket-extensions`
+  0.3.0 and `crass` 1.0.9.
+- Updated the build-time JavaScript dependencies `cross-spawn` to 7.1.2 and
+  `minimatch` to 11.0.11.
+
 ## [2.4.0] - 2026-11-09
 
 **Ops: this release changes metric labels, log fields and response statuses
