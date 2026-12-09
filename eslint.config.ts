@@ -1,31 +1,71 @@
+/**
+ * ESLint config, from the shared Epimorphics front-end template:
+ * https://github.com/epimorphics/front-end-templates/blob/main/eslint.config.ts
+ *
+ * Keep the `custom-stylistic` rules the same as the template so code looks the
+ * same across projects. Settings specific to ppd-explorer are marked as such.
+ */
 import { defineConfig } from 'eslint/config'
 import globals from 'globals'
 import js from '@eslint/js'
-import tseslint from 'typescript-eslint'
 import stylistic from '@stylistic/eslint-plugin'
-import playwright from 'eslint-plugin-playwright'
+import tseslint from 'typescript-eslint'
+import pluginPlaywright from 'eslint-plugin-playwright'
 
 export default defineConfig([
+  // Generated and output folders
   {
-    ignores: ['.yarn/**', 'node_modules/**', 'tmp/**'],
+    ignores: [
+      '**/.yarn/**',
+      '**/coverage/**',
+      '**/node_modules/**',
+      '**/dist/**',
+      '**/playwright-report/**',
+      '**/test-results/**',
+      'app/assets/builds/**',
+      'app/assets/javascripts/**', // ppd-explorer: legacy Sprockets JavaScript, not linted
+      'app/assets/config/**', // ppd-explorer: Sprockets manifest
+      'log/**',
+      'public/**',
+      'tmp/**',
+      'vendor/**',
+    ],
   },
 
+  // Presets. Order matters: later entries override earlier ones.
   js.configs.recommended,
   ...tseslint.configs.strict,
+  stylistic.configs.recommended,
   ...tseslint.configs.stylistic,
 
+  // Globals available in every linted file
   {
     languageOptions: {
-      globals: { ...globals.node },
+      globals: {
+        ...globals.browser,
+        ...globals.node,
+      },
     },
   },
 
+  // ---------------------------------------------------------------------------
+  // Playwright browser tests
+  // ---------------------------------------------------------------------------
+  {
+    ...pluginPlaywright.configs['flat/recommended'],
+    files: ['test/playwright/**/*.ts'],
+  },
+
+  // ---------------------------------------------------------------------------
+  // Custom TypeScript rules
+  // ---------------------------------------------------------------------------
   {
     name: 'custom-ts',
     rules: {
-      'no-unused-expressions': 'off',
-      '@typescript-eslint/no-unused-expressions': ['error', { allowShortCircuit: true }],
+      // Import types with `import type`, separately from values
       '@typescript-eslint/consistent-type-imports': ['error', { prefer: 'type-imports', fixStyle: 'separate-type-imports' }],
+      // Unused names are errors, unless they start with _ to show they are
+      // deliberately unused, e.g. a callback argument you must accept but don't need
       '@typescript-eslint/no-unused-vars': [
         'error',
         {
@@ -41,18 +81,16 @@ export default defineConfig([
     },
   },
 
-  stylistic.configs.recommended,
+  // ---------------------------------------------------------------------------
+  // Custom stylistic rules, shared across repos: keep them the same as the template
+  // ---------------------------------------------------------------------------
   {
     name: 'custom-stylistic',
     rules: {
-      '@stylistic/array-bracket-newline': ['warn', { multiline: true, minItems: null }],
-      '@stylistic/array-element-newline': ['warn', 'consistent'],
       '@stylistic/arrow-parens': ['warn', 'always'],
       '@stylistic/brace-style': ['error', '1tbs', { allowSingleLine: true }],
       '@stylistic/comma-dangle': ['error', 'always-multiline'],
       '@stylistic/dot-location': ['warn', 'property'],
-      '@stylistic/function-call-argument-newline': ['error', 'consistent'],
-      '@stylistic/function-paren-newline': ['warn', 'multiline-arguments'],
       '@stylistic/implicit-arrow-linebreak': 'warn',
       '@stylistic/indent-binary-ops': 'warn',
       '@stylistic/indent': ['error', 2],
@@ -68,11 +106,11 @@ export default defineConfig([
       ],
       '@stylistic/multiline-comment-style': 'off',
       '@stylistic/multiline-ternary': ['error', 'always-multiline'],
-      '@stylistic/newline-per-chained-call': 'warn',
-      '@stylistic/no-confusing-arrow': ['warn', { onlyOneSimpleParam: true }],
+      // Chains of up to 3 calls may stay on one line, e.g. list.filter(f).map(g).join(',')
+      '@stylistic/newline-per-chained-call': ['warn', { ignoreChainWithDepth: 3 }],
+      // An arrow whose body is a ternary needs it in brackets: (a) => (a ? 1 : 2)
+      '@stylistic/no-confusing-arrow': 'warn',
       '@stylistic/no-trailing-spaces': 'warn',
-      '@stylistic/object-curly-spacing': ['error', 'always'],
-      '@stylistic/object-property-newline': ['error', { allowAllPropertiesOnSameLine: true }],
       '@stylistic/operator-linebreak': ['warn', 'before'],
       '@stylistic/padded-blocks': ['warn', 'never'],
       '@stylistic/quote-props': ['error', 'as-needed'],
@@ -82,10 +120,5 @@ export default defineConfig([
       '@stylistic/spaced-comment': 'warn',
       '@stylistic/type-generic-spacing': 'warn',
     },
-  },
-
-  {
-    ...playwright.configs['flat/recommended'],
-    files: ['test/playwright/**/*.ts'],
   },
 ])
