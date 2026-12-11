@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-# The API call metrics and internal_application_error come from epimetrics_rails
+# The API call metrics and app_internal_errors_total come from epimetrics_rails
 # (config/initializers/epimetrics.rb). These gauges are ppd's own until the gem
 # covers them.
 

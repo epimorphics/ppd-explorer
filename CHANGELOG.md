@@ -9,6 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Breaking for alert rules:** `epimetrics_rails` 0.1.0.pre.4.
+  - `internal_application_error{message}` is now
+    `app_internal_errors_total{exception,action}`: the `message` label held both, as
+    `"<exception class> in <action>"`. The ApplicationInternalError rule no longer
+    matches ppd.
+  - `api_requests_total` has no `code` label, rather than `code="none"`, when the
+    Data Services API sent no response (select those series with `code=""`).
 - **Breaking for dashboards:** prometheus-client's `http_server_requests_total`,
   `http_server_request_duration_seconds` and `http_server_exceptions_total` are no
   longer recorded. `app_requests_total` and `app_request_duration_seconds` count the

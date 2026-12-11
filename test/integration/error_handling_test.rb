@@ -29,10 +29,10 @@ class ErrorHandlingTest < ActionDispatch::IntegrationTest
       QueryCommand.any_instance.stubs(:load_query_results).raises(RuntimeError, 'boom')
     end
 
-    def internal_error_count(label)
+    def internal_error_count(exception, action)
       EpimetricsRails.registry
-                     .get(:internal_application_error)
-                     .get(labels: { message: label })
+                     .get(:app_internal_errors_total)
+                     .get(labels: { exception: exception, action: action })
     end
 
     # The classes of the exceptions reported to Sentry. Sentry also records a
@@ -206,7 +206,7 @@ class ErrorHandlingTest < ActionDispatch::IntegrationTest
           end
 
           it 'should count it as an internal application error' do
-            assert_difference -> { internal_error_count('ApiQueryRejectedError in search#index') }, 1 do
+            assert_difference -> { internal_error_count('ApiQueryRejectedError', 'search#index') }, 1 do
               get search_index_path(street: 'harbour road')
             end
           end
@@ -264,7 +264,7 @@ class ErrorHandlingTest < ActionDispatch::IntegrationTest
       it 'should count an internal application error by class and action, not message' do
         stub_unhandled_exception
 
-        assert_difference -> { internal_error_count('RuntimeError in search#index') }, 1 do
+        assert_difference -> { internal_error_count('RuntimeError', 'search#index') }, 1 do
           get search_index_path(street: 'harbour road')
         end
       end

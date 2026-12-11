@@ -71,6 +71,6 @@ source 'https://rubygems.pkg.github.com/epimorphics' do
   gem 'epilog_rails', '~> 0.3'
   # The shared metrics, piloted on Dev.
   # A pre-release is only installed when pinned exactly; move to '~> 0.1' at 0.1.0
-  gem 'epimetrics_rails', '0.1.0.pre.2'
+  gem 'epimetrics_rails', '0.1.0.pre.4'
   gem 'lr_common_styles'
 end
