@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Breaking for dashboards:** prometheus-client's `http_server_requests_total`,
+  `http_server_request_duration_seconds` and `http_server_exceptions_total` are no
+  longer recorded. `app_requests_total` and `app_request_duration_seconds` count the
+  same requests, by `action` rather than by URL path. Panels of the shared "Ruby
+  Application" dashboard go blank for ppd. No alert rule uses them.
 - Metrics count every Puma worker. Each worker records into shared files in
   `tmp/prometheus`, so a scrape of any worker reports all of them; before, Prometheus
   read only the one worker its connection stayed with. Uses `epimetrics_rails`

@@ -25,11 +25,11 @@ end
 
 require_relative 'config/environment'
 
+# epimetrics_rails records requests by action (app_requests_total), so
+# prometheus-client's Collector isn't loaded: its path label grows with every URL
 unless Rails.env.test?
-  require 'prometheus/middleware/collector'
   require 'prometheus/middleware/exporter'
 
-  use Prometheus::Middleware::Collector
   use Prometheus::Middleware::Exporter
 end
 

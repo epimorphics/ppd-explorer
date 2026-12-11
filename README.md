@@ -371,6 +371,9 @@ means.
 | `app_request_queue_seconds` | none | Time waiting for a Puma thread, when nginx sends `X-Request-Start` |
 | `internal_application_error` | `message`: `<exception class> in <controller>#<action>`, e.g. `NoMethodError in search#index` | Responses with status 500 |
 
+prometheus-client's `http_server_*` request metrics are not recorded: the
+`app_request_*` metrics replace them, with `action` in place of the raw `path`.
+
 `memory_used_mb` and `process_threads` are ppd's own, in
 `config/initializers/prometheus.rb`.
 
