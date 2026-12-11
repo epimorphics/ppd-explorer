@@ -195,7 +195,7 @@ class ApiFailureTest < ActionDispatch::IntegrationTest
       end
 
       it 'should count the call by what went wrong, with no status' do
-        assert_metric_change(:api_requests_total, { **DATA_API, outcome: 'connection_error', code: 'none' }) do
+        assert_metric_change(:api_requests_total, { **DATA_API, outcome: 'connection_error', code: '' }) do
           VCR.turned_off { get search_index_path(street: 'harbour road') }
         end
       end

@@ -335,7 +335,7 @@ to Rails, which maps it to a status and renders the page through
 - A 400 or 422 from the API (`ApiQueryRejectedError`) means ppd built a query the
   API rejects. That is a bug here, so it is a 500 like any other.
 - Anything else is a 500. It is reported to Sentry and increments the
-  `internal_application_error` metric.
+  `app_internal_errors_total` metric.
 
 HTML requests get the error page; CSV and Turtle requests get the status text as
 plain text. In development Rails shows its debug page instead.
@@ -369,7 +369,10 @@ means.
 | `app_requests_total` | `action`, e.g. `search#index`, and `outcome` | Requests to ppd |
 | `app_request_duration_seconds` | `action`, `result` | The same requests, by duration (histogram) |
 | `app_request_queue_seconds` | none | Time waiting for a Puma thread, when nginx sends `X-Request-Start` |
-| `internal_application_error` | `message`: `<exception class> in <controller>#<action>`, e.g. `NoMethodError in search#index` | Responses with status 500 |
+| `app_internal_errors_total` | `exception`, e.g. `NoMethodError`, and `action`, e.g. `search#index` | Responses with status 500 |
+
+prometheus-client's `http_server_*` request metrics are not recorded: the
+`app_request_*` metrics replace them, with `action` in place of the raw `path`.
 
 `memory_used_mb` and `process_threads` are ppd's own, in
 `config/initializers/prometheus.rb`.

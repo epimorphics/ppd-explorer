@@ -29,6 +29,6 @@ module ApiStubHelpers
   private
 
   def internal_errors_total
-    EpimetricsRails.registry.get(:internal_application_error).values.values.sum
+    EpimetricsRails.registry.get(:app_internal_errors_total).values.values.sum
   end
 end
