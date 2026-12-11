@@ -1,20 +1,21 @@
 # frozen_string_literal: true
 
-prometheus = Prometheus::Client.registry
-
 # The API call metrics and internal_application_error come from epimetrics_rails
 # (config/initializers/epimetrics.rb). These gauges are ppd's own until the gem
 # covers them.
 
-# Prometheus gauges
-prometheus.gauge(
+# Readings per process. With several Puma workers a scrape reports the largest
+# worker's value, as a single process's gauge would.
+EpimetricsRails.gauge(
   :memory_used_mb,
-  docstring: 'Process memory usage in mb'
+  docstring: 'Process memory usage in mb',
+  aggregation: :max
 )
 
-prometheus.gauge(
+EpimetricsRails.gauge(
   :process_threads,
   docstring: 'The number of process threads, labelled by status',
+  aggregation: :max,
   labels: [:status],
   preset_labels: { status: 'total' }
 )
