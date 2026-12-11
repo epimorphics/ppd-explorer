@@ -67,7 +67,10 @@ group :development do
 end
 
 source 'https://rubygems.pkg.github.com/epimorphics' do
-  gem 'data_services_api', '~> 2.1'
+  gem 'data_services_api', '~> 2.2'
   gem 'epilog_rails', '~> 0.3'
+  # The shared metrics, piloted on Dev.
+  # A pre-release is only installed when pinned exactly; move to '~> 0.1' at 0.1.0
+  gem 'epimetrics_rails', '0.1.0.pre.1'
   gem 'lr_common_styles'
 end

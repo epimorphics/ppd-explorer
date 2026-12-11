@@ -2,32 +2,9 @@
 
 prometheus = Prometheus::Client.registry
 
-# Prometheus counters
-prometheus.counter(
-  :api_status,
-  docstring: 'Response from back-end API, labelled by status',
-  labels: [:status]
-)
-prometheus.counter(
-  :api_requests,
-  docstring: 'Overall count of back-end API requests, labelled by result',
-  labels: [:result]
-)
-prometheus.counter(
-  :api_connection_failure,
-  docstring: 'Back-end API requests that got no response, by exception class',
-  labels: [:message]
-)
-prometheus.counter(
-  :api_service_exception,
-  docstring: 'Back-end API requests that got an error response, by HTTP status',
-  labels: [:message]
-)
-prometheus.counter(
-  :internal_application_error,
-  docstring: 'Unexpected events and internal error count, by exception class and action',
-  labels: [:message]
-)
+# The API call metrics and internal_application_error come from epimetrics_rails
+# (config/initializers/epimetrics.rb). These gauges are ppd's own until the gem
+# covers them.
 
 # Prometheus gauges
 prometheus.gauge(
@@ -40,13 +17,6 @@ prometheus.gauge(
   docstring: 'The number of process threads, labelled by status',
   labels: [:status],
   preset_labels: { status: 'total' }
-)
-
-# Prometheus histograms
-prometheus.histogram(
-  :api_response_times,
-  docstring: 'Histogram of response times for API requests',
-  buckets: Prometheus::Client::Histogram.exponential_buckets(start: 0.005, count: 16)
 )
 
 # Middleware instrumentation

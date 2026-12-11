@@ -2,12 +2,16 @@
 
 require 'test_helper'
 require 'stringio'
+require 'epimetrics_rails/testing'
 
 # A failing Data Services API call, followed all the way through the real
 # data_services_api gem: only the HTTP connection is replaced. So these tests
 # fail if the gem's exceptions or event names stop matching what the application
-# registers and subscribes to.
+# registers and subscribes to, or what epimetrics_rails records metrics from.
 class ApiFailureTest < ActionDispatch::IntegrationTest
+  include EpimetricsRails::Testing
+
+  DATA_API = { upstream: 'data-api' }.freeze
   # Collect everything logged while the block runs, parsed from JSON
   def capture_log
     output = StringIO.new
@@ -19,10 +23,6 @@ class ApiFailureTest < ActionDispatch::IntegrationTest
     output.string.lines.map { |line| JSON.parse(line) }
   ensure
     Rails.logger.stop_broadcasting_to(sink)
-  end
-
-  def metric(name, labels)
-    Prometheus::Client.registry.get(name).get(labels: labels)
   end
 
   # The API wraps its rows as {"meta": …, "items": […]}, not as a bare array
@@ -74,11 +74,17 @@ class ApiFailureTest < ActionDispatch::IntegrationTest
         _(errors.first['status']).must_equal 503
       end
 
-      it 'should count a failed request and the status the API returned' do
-        assert_difference -> { metric(:api_requests, result: 'failure') }, 1 do
-          assert_difference -> { metric(:api_service_exception, message: 'HTTP 503') }, 1 do
+      it 'should count the call as an error status, with the status the API returned' do
+        assert_metric_change(:api_requests_total, { **DATA_API, outcome: 'error_status', code: '503' }) do
+          assert_metric_change(:api_request_duration_seconds, { **DATA_API, outcome: 'error_status' }) do
             VCR.turned_off { get search_index_path(street: 'harbour road') }
           end
+        end
+      end
+
+      it 'should count the request to ppd as an upstream error, not an internal one' do
+        assert_metric_change(:app_requests_total, { action: 'search#index', outcome: 'upstream_error' }) do
+          _(internal_errors_during { VCR.turned_off { get search_index_path(street: 'harbour road') } }).must_equal 0
         end
       end
     end
@@ -93,10 +99,10 @@ class ApiFailureTest < ActionDispatch::IntegrationTest
         before { stub_api_connection { [upstream_status, {}, 'error'] } }
 
         it "should respond with #{status} and #{internal_errors} internal errors" do
-          events = internal_error_events { VCR.turned_off { get search_index_path(street: 'harbour road') } }
+          counted = internal_errors_during { VCR.turned_off { get search_index_path(street: 'harbour road') } }
 
           assert_response status
-          _(events.size).must_equal internal_errors
+          _(counted).must_equal internal_errors
         end
       end
     end
@@ -109,6 +115,12 @@ class ApiFailureTest < ActionDispatch::IntegrationTest
         VCR.turned_off { get search_index_path(street: 'harbour road') }
 
         assert_response :bad_gateway
+      end
+
+      it 'should count the call as unreadable, with the 200 status' do
+        assert_metric_change(:api_requests_total, { **DATA_API, outcome: 'unreadable', code: '200' }) do
+          VCR.turned_off { get search_index_path(street: 'harbour road') }
+        end
       end
 
       it 'should log that the response could not be read, not that the API returned an error' do
@@ -128,15 +140,15 @@ class ApiFailureTest < ActionDispatch::IntegrationTest
       before { stub_api_connection { [200, { 'Content-Type' => 'text/html' }, '<html>Down for maintenance</html>'] } }
 
       it 'should respond with 502, without counting an internal error' do
-        events = internal_error_events { VCR.turned_off { get search_index_path(street: 'harbour road') } }
+        counted = internal_errors_during { VCR.turned_off { get search_index_path(street: 'harbour road') } }
 
         assert_response :bad_gateway
-        _(events).must_be_empty
+        _(counted).must_equal 0
       end
 
-      it 'should count a failed API call, not a successful one' do
-        assert_no_difference -> { metric(:api_requests, result: 'success') } do
-          assert_difference -> { metric(:api_service_exception, message: 'HTTP 200') }, 1 do
+      it 'should count an unreadable API call, not a successful one' do
+        assert_metric_change(:api_requests_total, { **DATA_API, outcome: 'success', code: '200' }, by: 0) do
+          assert_metric_change(:api_requests_total, { **DATA_API, outcome: 'unreadable', code: '200' }) do
             VCR.turned_off { get search_index_path(street: 'harbour road') }
           end
         end
@@ -155,10 +167,10 @@ class ApiFailureTest < ActionDispatch::IntegrationTest
       before { stub_api_connection { [200, { 'Content-Type' => 'application/json' }, '{"error": "unexpected"}'] } }
 
       it 'should respond with 502, without counting an internal error' do
-        events = internal_error_events { VCR.turned_off { get search_index_path(street: 'harbour road') } }
+        counted = internal_errors_during { VCR.turned_off { get search_index_path(street: 'harbour road') } }
 
         assert_response :bad_gateway
-        _(events).must_be_empty
+        _(counted).must_equal 0
       end
     end
 
@@ -182,11 +194,9 @@ class ApiFailureTest < ActionDispatch::IntegrationTest
         _(entries.count { |entry| entry['level'] == 'ERROR' }).must_equal 1
       end
 
-      it 'should count a failed request by exception class' do
-        assert_difference -> { metric(:api_requests, result: 'failure') }, 1 do
-          assert_difference -> { metric(:api_connection_failure, message: 'Faraday::ConnectionFailed') }, 1 do
-            VCR.turned_off { get search_index_path(street: 'harbour road') }
-          end
+      it 'should count the call by what went wrong, with no status' do
+        assert_metric_change(:api_requests_total, { **DATA_API, outcome: 'connection_error', code: 'none' }) do
+          VCR.turned_off { get search_index_path(street: 'harbour road') }
         end
       end
     end

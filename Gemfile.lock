@@ -519,12 +519,16 @@ GEM
 GEM
   remote: https://rubygems.pkg.github.com/epimorphics/
   specs:
-    data_services_api (2.1.0)
+    data_services_api (2.2.0)
       faraday (~> 2.13, >= 2.13.0)
       faraday-follow_redirects (~> 0.4, >= 0.4.0)
       faraday-retry (~> 2.0, >= 2.0)
       json (~> 2.0)
     epilog_rails (0.3.0)
+    epimetrics_rails (0.1.0.pre.1)
+      faraday (~> 2.0)
+      prometheus-client (>= 4.2, < 6)
+      railties (>= 8.1)
     lr_common_styles (3.1.1)
       actionpack (~> 8.0)
       actionview (~> 8.0)
@@ -559,9 +563,10 @@ DEPENDENCIES
   capybara
   csv
   dartsass-sprockets (~> 3.2)
-  data_services_api (~> 2.1)!
+  data_services_api (~> 2.2)!
   dotenv
   epilog_rails (~> 0.3)!
+  epimetrics_rails (= 0.1.0.pre.1)!
   faraday (~> 2.13, >= 2.13.0)
   faraday-encoding (~> 0.0, >= 0.0.6)
   faraday-follow_redirects (~> 0.3, >= 0.3.0)
