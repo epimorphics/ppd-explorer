@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Metrics count every Puma worker. Each worker records into shared files in
+  `tmp/prometheus`, so a scrape of any worker reports all of them; before, Prometheus
+  read only the one worker its connection stayed with. Uses `epimetrics_rails`
+  0.1.0.pre.2. `memory_used_mb` and `process_threads` report the largest worker's
+  value, with the same names and labels.
 - **Breaking for alert rules:** the API call and internal error metrics come from
   the shared `epimetrics_rails` gem (0.1.0.pre.1, on trial), recorded from the
   `upstream_api` events of `data_services_api` 2.2.0.

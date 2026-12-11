@@ -12,6 +12,14 @@ require 'rails/test_unit/railtie'
 # you've limited to :test, :development, or :production.
 Bundler.require(:default, Rails.env)
 
+# Clustered Puma runs several worker processes, and a scrape reaches only one of them.
+# Record metrics in files every process shares, so any scrape reports them all. Before
+# any metric exists, so here rather than config/puma.rb: `bin/rails server` loads the
+# app before it reads that file. entrypoint.sh empties the directory at each start.
+if ENV.fetch('WEB_CONCURRENCY', '0').to_i.positive?
+  EpimetricsRails.use_direct_file_store!(dir: File.expand_path('../tmp/prometheus', __dir__))
+end
+
 module PpdExplorer
   # :nodoc:
   class Application < Rails::Application

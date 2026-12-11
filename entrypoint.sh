@@ -5,6 +5,10 @@ set -e
 rm -f ./tmp/pids/server.pid
 mkdir -pm 1777 ./tmp
 
+# Metric files from an earlier run would be added to this one's values
+# (config/application.rb)
+rm -rf ./tmp/prometheus
+
 # Set the environment
 [ -z "$RAILS_ENV" ] && RAILS_ENV=production
 
