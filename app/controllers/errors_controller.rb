@@ -44,8 +44,6 @@ class ErrorsController < ApplicationController
     status = Rack::Utils.status_code(request.path_info.delete_prefix('/').to_i)
     exception = request.get_header('action_dispatch.exception')
 
-    instrument_internal_error(exception, status)
-
     respond_to do |format|
       format.html do
         render 'exceptions/error_page',
@@ -62,27 +60,5 @@ class ErrorsController < ApplicationController
   # message is for the logs and Sentry, not the page.
   def user_message(exception)
     exception.message if exception.is_a?(MalformedSearchError)
-  end
-
-  # Feeds the `internal_application_error` Prometheus counter. Only a 500 is an
-  # internal error: 502, 503 and 504 are failures of the Data Services API (see
-  # `rescue_responses` in config/application.rb), which the api_* metrics count.
-  def instrument_internal_error(exception, status)
-    return unless status == 500
-
-    ActiveSupport::Notifications.instrument(
-      'internal_error.application',
-      exception: {
-        class: exception.class.name,
-        action: failed_action,
-        message: exception.message,
-        status: status
-      }
-    )
-  end
-
-  # The action that failed, such as "search#index". Absent when no route matched.
-  def failed_action
-    request.path_parameters.values_at(:controller, :action).compact.join('#').presence
   end
 end

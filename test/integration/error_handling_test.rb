@@ -30,9 +30,9 @@ class ErrorHandlingTest < ActionDispatch::IntegrationTest
     end
 
     def internal_error_count(label)
-      Prometheus::Client.registry
-                        .get(:internal_application_error)
-                        .get(labels: { message: label })
+      EpimetricsRails.registry
+                     .get(:internal_application_error)
+                     .get(labels: { message: label })
     end
 
     # The classes of the exceptions reported to Sentry. Sentry also records a
@@ -64,9 +64,7 @@ class ErrorHandlingTest < ActionDispatch::IntegrationTest
       end
 
       it 'should not count a client error as an internal error' do
-        events = internal_error_events { get '/no/such/path' }
-
-        assert_empty events
+        assert_equal(0, internal_errors_during { get '/no/such/path' })
       end
     end
 
@@ -174,9 +172,7 @@ class ErrorHandlingTest < ActionDispatch::IntegrationTest
           end
 
           it 'should not count it as an internal application error' do
-            events = internal_error_events { get search_index_path(street: 'harbour road') }
-
-            assert_empty events
+            assert_equal(0, internal_errors_during { get search_index_path(street: 'harbour road') })
           end
 
           # Ops hear about it from the api_* alerts; there is nothing to fix in the code
@@ -263,16 +259,6 @@ class ErrorHandlingTest < ActionDispatch::IntegrationTest
 
         assert_response :internal_server_error
         assert_equal 'Internal Server Error', response.body
-      end
-
-      it 'should emit an internal error event naming the class and action' do
-        stub_unhandled_exception
-
-        events = internal_error_events { get search_index_path(street: 'harbour road') }
-
-        assert_equal [{ exception: { class: 'RuntimeError', action: 'search#index',
-                                     message: 'boom', status: 500 } }],
-                     events
       end
 
       it 'should count an internal application error by class and action, not message' do

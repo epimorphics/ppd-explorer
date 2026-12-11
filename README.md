@@ -354,19 +354,29 @@ them for the same deploy.
 Label values are bounded: they never contain an exception's own message, which can
 carry user input or a URL and would create a new time series per value.
 
+The API call and request metrics come from the shared
+[`epimetrics_rails`](https://github.com/epimorphics/epimetrics-rails) gem, configured
+in `config/initializers/epimetrics.rb`. It records them from the `upstream_api`
+events that `data_services_api` (2.2.0 and later) sends, so the names and labels are
+the same in every app that uses the gem. See its README for what each label value
+means.
+
 | Metric | Labels | Counts |
 |---|---|---|
+| `api_requests_total` | `upstream` (`data-api`), `outcome`, `code` | Every Data Services API call, once, after retries |
+| `api_request_duration_seconds` | `upstream`, `outcome` | The same calls, by duration (histogram) |
+| `api_retries_total` | `upstream`, `outcome` | Retries of a call that got no response |
+| `app_requests_total` | `action`, e.g. `search#index`, and `outcome` | Requests to ppd |
+| `app_request_duration_seconds` | `action`, `result` | The same requests, by duration (histogram) |
+| `app_request_queue_seconds` | none | Time waiting for a Puma thread, when nginx sends `X-Request-Start` |
 | `internal_application_error` | `message`: `<exception class> in <controller>#<action>`, e.g. `NoMethodError in search#index` | Responses with status 500 |
-| `api_requests` | `result`: `success` or `failure` | Every Data Services API call |
-| `api_status` | `status`: the HTTP status | API calls that returned a response |
-| `api_response_times` | none (histogram, milliseconds) | API calls that returned a response |
-| `api_connection_failure` | `message`: the exception class, `Faraday::ConnectionFailed` or `Faraday::TimeoutError` | API calls that got no response, after retries |
-| `api_service_exception` | `message`: `HTTP <status>`, e.g. `HTTP 503`, or `no response status` | API calls that got an error response, or a response that couldn't be used (`HTTP 200`) |
 
-These are recorded by the subscribers in `app/subscribers/`, which listen for the
-`data_services_api` gem's `*.data_services_api` events. If a gem upgrade renames
-those events the subscribers receive nothing and the metrics stop without any
-error; `test/integration/api_failure_test.rb` exists to catch that.
+`memory_used_mb` and `process_threads` are ppd's own, in
+`config/initializers/prometheus.rb`.
+
+`test/integration/api_failure_test.rb` checks that each kind of API failure is
+counted. If a gem upgrade stopped the events reaching `epimetrics_rails`, the
+metrics would stop without any error, so keep it passing.
 
 ## Dependency maintenance
 

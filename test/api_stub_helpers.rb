@@ -18,11 +18,17 @@ module ApiStubHelpers
     DataServicesApi::Service.any_instance.stubs(:create_http_connection).returns(connection)
   end
 
-  # The payloads of the internal error events emitted while the block runs
-  def internal_error_events(&)
-    events = []
-    callback = ->(*, payload) { events << payload }
-    ActiveSupport::Notifications.subscribed(callback, 'internal_error.application', &)
-    events
+  # How many internal errors (500s) were counted while the block ran, whatever
+  # their label. A 502, 503 or 504 is the API's failure, not an internal error.
+  def internal_errors_during
+    before = internal_errors_total
+    yield
+    internal_errors_total - before
+  end
+
+  private
+
+  def internal_errors_total
+    EpimetricsRails.registry.get(:internal_application_error).values.values.sum
   end
 end

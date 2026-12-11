@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **Breaking for alert rules:** the API call and internal error metrics come from
+  the shared `epimetrics_rails` gem (0.1.0.pre.1, on trial), recorded from the
+  `upstream_api` events of `data_services_api` 2.2.0.
+  - New: `api_requests_total{upstream,outcome,code}`,
+    `api_request_duration_seconds{upstream,outcome}` (seconds),
+    `api_retries_total{upstream,outcome}`, `app_requests_total{action,outcome}`,
+    `app_request_duration_seconds{action,result}` and `app_request_queue_seconds`.
+  - Removed: `api_requests`, `api_status`, `api_response_times`,
+    `api_connection_failure` and `api_service_exception`. The `ruby.yml.j2` rules
+    that use them (APIConnectionError, APIServiceException, APIStatus,
+    APIRequestFailures) no longer match ppd.
+  - Unchanged: `internal_application_error{message}`, with the same name, label
+    and values, now recorded by the gem for every 500.
+
 ## [2.4.1] - 2026-12-09
 
 ### Changed

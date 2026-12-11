@@ -19,7 +19,7 @@ class SearchValidationTest < ActionDispatch::IntegrationTest
       queries << Rack::Utils.parse_query(env.url.query)
       [200, { 'Content-Type' => 'application/json' }, body]
     end
-    @internal_errors = internal_error_events do
+    @internal_errors = internal_errors_during do
       VCR.turned_off { get search_index_path(POSTCODE.merge(params)) }
     end
     queries
@@ -43,7 +43,7 @@ class SearchValidationTest < ActionDispatch::IntegrationTest
         assert_response :bad_request
         _(response.body).must_include ERB::Util.html_escape(reason)
         _(queries).must_be_empty
-        _(@internal_errors).must_be_empty
+        _(@internal_errors).must_equal 0
       end
     end
 
@@ -65,7 +65,7 @@ class SearchValidationTest < ActionDispatch::IntegrationTest
         _(queries.size).must_equal 1
         _(queries.first.slice(*expected.keys)).must_equal expected
         _(queries.first.values.flatten.none?(&:blank?)).must_equal true
-        _(@internal_errors).must_be_empty
+        _(@internal_errors).must_equal 0
       end
     end
   end
