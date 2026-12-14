@@ -35,7 +35,7 @@ wiki](https://github.com/epimorphics/ppd-explorer/wiki).
 | Data | SPARQL endpoint queried via the `data_services_api` gem |
 | Error tracking | Sentry |
 | Logging | Structured JSON via the `epilog_rails` gem |
-| Metrics | Prometheus (`prometheus-client`, `puma-metrics`) |
+| Metrics | Prometheus (`epimetrics_rails`, `prometheus-client`, `puma-metrics`) |
 | E2E testing | Node 26 + Yarn 4 + Playwright (Chromium) |
 
 This is a server-rendered Rails application with no Node.js build tooling — there is
@@ -58,9 +58,9 @@ gem install bundler
 
 ### 2. Authenticate with the private gem registry
 
-The `data_services_api`, `epilog_rails`, and `lr_common_styles` gems are hosted
-on the Epimorphics GitHub Package Registry. You need a GitHub Personal Access Token
-with the `read:packages` scope.
+The `data_services_api`, `epilog_rails`, `epimetrics_rails`, and `lr_common_styles`
+gems are hosted on the Epimorphics GitHub Package Registry. You need a GitHub
+Personal Access Token with the `read:packages` scope.
 
 Configure Bundler with your token:
 
