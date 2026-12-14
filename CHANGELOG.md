@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Breaking for alert rules:** `epimetrics_rails` 0.1.0.pre.5. The `error_status`
+  outcome of `api_requests_total` and `api_request_duration_seconds` is now
+  `client_error` (a 4xx other than 404: the API rejected the query) or
+  `server_error` (a 5xx: the API failed).
 - **Breaking for alert rules:** `epimetrics_rails` 0.1.0.pre.4.
   - `internal_application_error{message}` is now
     `app_internal_errors_total{exception,action}`: the `message` label held both, as

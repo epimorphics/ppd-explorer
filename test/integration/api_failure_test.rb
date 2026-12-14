@@ -74,9 +74,9 @@ class ApiFailureTest < ActionDispatch::IntegrationTest
         _(errors.first['status']).must_equal 503
       end
 
-      it 'should count the call as an error status, with the status the API returned' do
-        assert_metric_change(:api_requests_total, { **DATA_API, outcome: 'error_status', code: '503' }) do
-          assert_metric_change(:api_request_duration_seconds, { **DATA_API, outcome: 'error_status' }) do
+      it 'should count the call as a server error, with the status the API returned' do
+        assert_metric_change(:api_requests_total, { **DATA_API, outcome: 'server_error', code: '503' }) do
+          assert_metric_change(:api_request_duration_seconds, { **DATA_API, outcome: 'server_error' }) do
             VCR.turned_off { get search_index_path(street: 'harbour road') }
           end
         end
@@ -103,6 +103,19 @@ class ApiFailureTest < ActionDispatch::IntegrationTest
 
           assert_response status
           _(counted).must_equal internal_errors
+        end
+      end
+    end
+
+    # The outcome that keeps a query we built wrongly out of the API's own failures
+    describe 'when the API rejects the query' do
+      before { stub_api_connection { [400, {}, 'error'] } }
+
+      it 'should count the call as a client error, with the status the API returned' do
+        assert_metric_change(:api_requests_total, { **DATA_API, outcome: 'client_error', code: '400' }) do
+          assert_metric_change(:api_request_duration_seconds, { **DATA_API, outcome: 'client_error' }) do
+            VCR.turned_off { get search_index_path(street: 'harbour road') }
+          end
         end
       end
     end
