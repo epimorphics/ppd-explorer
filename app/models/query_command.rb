@@ -127,6 +127,18 @@ class QueryCommand < DataService
     add_count_information(ppd, count_query) if reached_count_limit?(limit)
   end
 
+  # The API rejects a search for text that starts or ends with a non-ASCII
+  # character (#401, sapi-nt#483). That is the user's input, not a bug in ppd, so
+  # tell them, with a 400. Any other rejected query is still a bug.
+  def call_api
+    super
+  rescue ApiQueryRejectedError
+    aspect = unsearchable_aspect
+    raise unless aspect
+
+    raise MalformedSearchError, aspect.unsearchable_by_api_message(preferences)
+  end
+
   def self.find_aspect(key)
     ASPECTS[key]
   end
@@ -154,5 +166,14 @@ class QueryCommand < DataService
 
   def size
     @search_results&.size
+  end
+
+  private
+
+  # The search aspect whose text the API can't search, if any
+  def unsearchable_aspect
+    ASPECTS.values.find do |aspect|
+      aspect.is_a?(SearchAspect) && aspect.unsearchable_by_api?(preferences)
+    end
   end
 end

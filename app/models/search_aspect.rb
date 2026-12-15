@@ -6,6 +6,13 @@ class SearchAspect < Aspect
 
   LUCENE_KEYWORDS = %w[and or not to].freeze
 
+  # The characters the Data Services API (sapi-nt) keeps in a search term: it
+  # splits search text on `[^\w'*]+` (`SearchRequestProcessor.separators`), and
+  # Java's `\w` matches ASCII letters, digits and underscore only, as Ruby's does.
+  # Text that starts or ends with any other character leaves an empty term, and
+  # the API rejects the query (#401). Remove this check once sapi-nt#483 is fixed.
+  API_TERM_CHARACTER = /[\w'*]/
+
   def add_clause(query, preferences)
     present?(preferences) ? add_search_clause(query, preferences) : query
   end
@@ -37,10 +44,7 @@ class SearchAspect < Aspect
 
   # Sanitise input and convert to Lucene expression
   def text_index_term(preferences)
-    terms = sanitise_punctuation(sanitised(preference_value(preferences)))
-            .split
-            .reject { |token| LUCENE_KEYWORDS.include?(token.downcase) }
-            .reject(&:empty?)
+    terms = search_terms(preferences)
 
     if terms.empty?
       raise MalformedSearchError,
@@ -50,6 +54,20 @@ class SearchAspect < Aspect
     terms.join(' AND ').gsub(/\A(.*)\Z/, '( \1 )')
   end
 
+  # True if the API can't search for this aspect's value yet: the text ppd sends
+  # starts or ends with a character the API splits on (#401)
+  def unsearchable_by_api?(preferences)
+    return false unless present?(preferences)
+
+    text = search_terms(preferences).join(' ')
+    text.present? && !(text[0].match?(API_TERM_CHARACTER) && text[-1].match?(API_TERM_CHARACTER))
+  end
+
+  def unsearchable_by_api_message(preferences)
+    "Sorry, '#{preference_value(preferences)}' can't be searched for, because it starts or " \
+      'ends with an accented letter or a symbol. Try leaving out the word that contains it.'
+  end
+
   # Sanitises a string for HTML output (using Rails' built-in sanitizer)
   def sanitised(val)
     full_sanitizer = Rails::Html::FullSanitizer.new
@@ -57,6 +75,14 @@ class SearchAspect < Aspect
   end
 
   private
+
+  # The words of the value that are sent to the API
+  def search_terms(preferences)
+    sanitise_punctuation(sanitised(preference_value(preferences)))
+      .split
+      .reject { |token| LUCENE_KEYWORDS.include?(token.downcase) }
+      .reject(&:empty?)
+  end
 
   # Remove punctuation characters, but allow single apostrophes to remain
   def sanitise_punctuation(str)

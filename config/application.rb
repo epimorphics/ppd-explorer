@@ -80,7 +80,9 @@ module PpdExplorer
     # are counted by the api_* metrics, not as internal application errors.
     #
     # An ApiQueryRejectedError (the API rejected the query we built) is not
-    # registered: it is a bug in this application, so it stays a 500.
+    # registered: it is a bug in this application, so it stays a 500. The one
+    # exception is search text the API can't search yet (#401), which
+    # QueryCommand re-raises as a MalformedSearchError: a 400.
     config.action_dispatch.rescue_responses.merge!(
       'MalformedSearchError' => :bad_request,
       'Faraday::ConnectionFailed' => :service_unavailable,

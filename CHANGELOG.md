@@ -40,6 +40,10 @@ for it. Replacement rules are not part of this release.
 - Data downloads in a format other than HTML, CSV or Turtle (`.json`, `.xml`) get
   406 Not Acceptable instead of a 500. `header=true` applies to CSV only: without
   `.csv`, or with `.ttl`, it no longer gives a 500 (#403).
+- A search for text that starts or ends with a non-ASCII character, such as `38¼`
+  or `X BRONTË`, gets a 400 that says why, instead of a 500. The Data Services API
+  can't search for such text yet and rejects the query; any other rejected query
+  is still a 500 (#401, sapi-nt#483).
 
 ## [2.4.1] - 2026-12-09
 
