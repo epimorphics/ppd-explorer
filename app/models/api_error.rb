@@ -10,6 +10,7 @@
 class ApiError < RuntimeError
   # ppd only calls fixed dataset paths, and user input reaches only the query, so a
   # 400 or 422 means ppd built a query the API rejects: a bug in this application.
+  # QueryCommand makes one exception, for search text the API can't search (#401).
   QUERY_REJECTED = [400, 422].freeze
 
   # The error to raise for the given ServiceException

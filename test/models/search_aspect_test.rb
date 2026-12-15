@@ -122,4 +122,33 @@ describe 'SearchAspect' do
       ]
     )
   end
+
+  # The Data Services API (sapi-nt) splits search text on any character other than
+  # an ASCII letter, digit, underscore, apostrophe or asterisk, and rejects the
+  # query when that leaves an empty term at either end (#401)
+  describe 'unsearchable_by_api?' do
+    def unsearchable?(street)
+      @aspect.unsearchable_by_api?(UserPreferences.new(params_object('street' => street)))
+    end
+
+    ['bé', 'éb', 'é', '9¼', '¼9', 'ŷ', 'X BRONTË', 'BRONTË', 'ab é'].each do |value|
+      it "should be true for '#{value}', which starts or ends with a non-ASCII character" do
+        assert unsearchable?(value)
+      end
+    end
+
+    ['aéb', '9¼9', 'BRONTË X', 'ab é cd', 'harbour road', "augustine's", '38'].each do |value|
+      it "should be false for '#{value}'" do
+        assert_not unsearchable?(value)
+      end
+    end
+
+    it 'should be false for punctuation that ppd removes before searching' do
+      assert_not unsearchable?('(harbour road)')
+    end
+
+    it 'should be false when the aspect has no value' do
+      assert_not @aspect.unsearchable_by_api?(UserPreferences.new(params_object('town' => 'bé')))
+    end
+  end
 end
