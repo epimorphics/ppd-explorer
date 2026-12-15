@@ -7,42 +7,33 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+**Ops: this release renames the metrics that alert rules and dashboards depend on.**
+None of the Ruby rules in `ruby.yml.j2` (APIConnectionError, APIServiceException,
+APIStatus, APIRequestFailures, ApplicationInternalError) match ppd from this release,
+and panels of the shared "Ruby Application" dashboard that use these metrics go blank
+for it. Replacement rules are not part of this release.
+
 ### Changed
 
-- **Breaking for alert rules:** `epimetrics_rails` 0.1.0.pre.5. The `error_status`
-  outcome of `api_requests_total` and `api_request_duration_seconds` is now
-  `client_error` (a 4xx other than 404: the API rejected the query) or
-  `server_error` (a 5xx: the API failed).
-- **Breaking for alert rules:** `epimetrics_rails` 0.1.0.pre.4.
-  - `internal_application_error{message}` is now
-    `app_internal_errors_total{exception,action}`: the `message` label held both, as
-    `"<exception class> in <action>"`. The ApplicationInternalError rule no longer
-    matches ppd.
-  - `api_requests_total` has no `code` label, rather than `code="none"`, when the
-    Data Services API sent no response (select those series with `code=""`).
-- **Breaking for dashboards:** prometheus-client's `http_server_requests_total`,
-  `http_server_request_duration_seconds` and `http_server_exceptions_total` are no
-  longer recorded. `app_requests_total` and `app_request_duration_seconds` count the
-  same requests, by `action` rather than by URL path. Panels of the shared "Ruby
-  Application" dashboard go blank for ppd. No alert rule uses them.
+- **Breaking for alert rules and dashboards:** the API call, request and internal error
+  metrics come from the shared `epimetrics_rails` gem (0.1.0.pre.5, on trial), recorded
+  from the `upstream_api` events of `data_services_api` 2.2.0.
+
+  | Removed | Use instead |
+  |---|---|
+  | `api_requests`, `api_status`, `api_connection_failure`, `api_service_exception` | `api_requests_total{upstream,outcome,code}` |
+  | `api_response_times` (milliseconds) | `api_request_duration_seconds{upstream,outcome}` |
+  | `internal_application_error{message}`, `http_server_exceptions_total` | `app_internal_errors_total{exception,action}` |
+  | `http_server_requests_total` | `app_requests_total{action,outcome}` |
+  | `http_server_request_duration_seconds` | `app_request_duration_seconds{action,result}` |
+
+  `api_retries_total{upstream,outcome}` and `app_request_queue_seconds` are new. The
+  gem's README explains each label value.
 - Metrics count every Puma worker. Each worker records into shared files in
   `tmp/prometheus`, so a scrape of any worker reports all of them; before, Prometheus
-  read only the one worker its connection stayed with. Uses `epimetrics_rails`
-  0.1.0.pre.2. `memory_used_mb` and `process_threads` report the largest worker's
-  value, with the same names and labels.
-- **Breaking for alert rules:** the API call and internal error metrics come from
-  the shared `epimetrics_rails` gem (0.1.0.pre.1, on trial), recorded from the
-  `upstream_api` events of `data_services_api` 2.2.0.
-  - New: `api_requests_total{upstream,outcome,code}`,
-    `api_request_duration_seconds{upstream,outcome}` (seconds),
-    `api_retries_total{upstream,outcome}`, `app_requests_total{action,outcome}`,
-    `app_request_duration_seconds{action,result}` and `app_request_queue_seconds`.
-  - Removed: `api_requests`, `api_status`, `api_response_times`,
-    `api_connection_failure` and `api_service_exception`. The `ruby.yml.j2` rules
-    that use them (APIConnectionError, APIServiceException, APIStatus,
-    APIRequestFailures) no longer match ppd.
-  - Unchanged: `internal_application_error{message}`, with the same name, label
-    and values, now recorded by the gem for every 500.
+  read only the one worker its connection stayed with, so expect higher counts.
+  `memory_used_mb` and `process_threads` report the largest worker's value, with the
+  same names and labels.
 
 ## [2.4.1] - 2026-12-09
 
