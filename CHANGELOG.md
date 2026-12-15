@@ -35,6 +35,12 @@ for it. Replacement rules are not part of this release.
   `memory_used_mb` and `process_threads` report the largest worker's value, with the
   same names and labels.
 
+### Fixed
+
+- Data downloads in a format other than HTML, CSV or Turtle (`.json`, `.xml`) get
+  406 Not Acceptable instead of a 500. `header=true` applies to CSV only: without
+  `.csv`, or with `.ttl`, it no longer gives a 500 (#403).
+
 ## [2.4.1] - 2026-12-09
 
 ### Changed

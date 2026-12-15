@@ -25,18 +25,6 @@ class PpdDataController < ApplicationController
     params[:explain]
   end
 
-  def data_download?
-    csv_data_download? || ttl_data_download?
-  end
-
-  def csv_data_download?
-    request.format == Mime::Type.lookup_by_extension(:csv)
-  end
-
-  def ttl_data_download?
-    request.format == Mime::Type.lookup_by_extension(:ttl)
-  end
-
   def download_header
     DownloadRecord::DOWNLOAD_COLUMNS
       .pluck(:header)
@@ -48,39 +36,41 @@ class PpdDataController < ApplicationController
     redirect_to "/app/qonsole?q=#{URI.encode_www_form_component(explanation[:sparql])}"
   end
 
+  # The download page, or the data as CSV or Turtle. `respond_to` raises
+  # ActionController::UnknownFormat for any other format, which Rails answers
+  # with 406 Not Acceptable. HTML comes first, so it is chosen for `Accept: */*`.
   def download_data(preferences)
-    template, headers = choose_template(preferences)
-    template = prepare_data_download(preferences, template, headers) if data_download?
-
-    return unless template
-
     @preferences = preferences
-    render template, locals: { headers: headers }
-  end
 
-  def choose_template(preferences)
-    if preferences.param('header')
-      ['show_with_header', download_header]
-    else
-      ['show', nil]
+    respond_to do |format|
+      format.html { render 'show' }
+      format.csv { download_csv(preferences) }
+      format.ttl { download_ttl(preferences) }
     end
   end
 
-  def prepare_data_download(preferences, template, headers)
-    query_command = QueryCommand.new(preferences, true)
-    query_command.load_query_results(limit: :all, download: true, max: MAX_DOWNLOAD_RESULTS)
+  # Only CSV has column headers, so `header` applies to CSV only
+  def download_csv(preferences)
+    headers = download_header if preferences.param('header')
+    query_command = load_download_results(preferences)
 
-    if large_csv_resultset?(query_command)
+    if query_command.size > LARGE_RESULTSET_THRESHOLD
       render_csv_file(query_command, headers)
-      nil
     else
       @query_command = query_command
-      template
+      render(headers ? 'show_with_header' : 'show', locals: { headers: headers })
     end
   end
 
-  def large_csv_resultset?(query_command)
-    csv_data_download? && query_command.size > LARGE_RESULTSET_THRESHOLD
+  def download_ttl(preferences)
+    @query_command = load_download_results(preferences)
+    render 'show'
+  end
+
+  def load_download_results(preferences)
+    QueryCommand.new(preferences, true).tap do |query_command|
+      query_command.load_query_results(limit: :all, download: true, max: MAX_DOWNLOAD_RESULTS)
+    end
   end
 
   def render_csv_file(query_command, headers)
