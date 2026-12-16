@@ -6,6 +6,12 @@ ENV['RAILS_ENV'] ||= 'test'
 require File.expand_path('../config/environment', __dir__)
 require 'rails/test_help'
 
+# Sentry is set up only where a DSN is set, which is never in tests. Set it up
+# with the app's own settings and no DSN, so nothing is sent; the tests of what
+# is reported then call Sentry::TestHelper#setup_sentry_test, which captures
+# events in memory.
+Sentry.init { |config| SentrySettings.configure(config) }
+
 require 'simplecov'
 SimpleCov.start do
   # Exclude test and config directories from coverage analysis

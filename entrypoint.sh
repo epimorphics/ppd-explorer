@@ -12,8 +12,20 @@ rm -rf ./tmp/prometheus
 # Set the environment
 [ -z "$RAILS_ENV" ] && RAILS_ENV=production
 
-# Check for SENTRY_API_KEY variable and report if missing
-[ -z "$SENTRY_API_KEY" ] && echo "{\"ts\":\"$(date -u +%FT%T.%3NZ)\",\"level\":\"ERROR\",\"message\":\"SENTRY_API_KEY is required\"}"
+# Accept the Sentry variables that deployments set before the standard: the DSN
+# in SENTRY_API_KEY, and the deployment's own name in SENTRY_ENVIRONMENT. It does
+# nothing for a deployment that sets SENTRY_DEPLOYMENT.
+# See https://github.com/epimorphics/internal/wiki/Sentry
+if [ -z "${SENTRY_DEPLOYMENT:-}" ]; then
+  : "${SENTRY_DSN:=${SENTRY_API_KEY:-}}"
+  SENTRY_DEPLOYMENT="${SENTRY_ENVIRONMENT:-}"
+  case "$SENTRY_DEPLOYMENT" in
+    dev | development) SENTRY_ENVIRONMENT=development ;;
+    preprod | uat | staging) SENTRY_ENVIRONMENT=staging ;;
+    prod | production) SENTRY_ENVIRONMENT=production ;;
+  esac
+  export SENTRY_DSN SENTRY_ENVIRONMENT SENTRY_DEPLOYMENT
+fi
 
 # Refuse to start without the API Service URL, otherwise log it.
 # Rails checks that it is well formed when it boots.

@@ -34,6 +34,12 @@ for it. Replacement rules are not part of this release.
   read only the one worker its connection stayed with, so expect higher counts.
   `memory_used_mb` and `process_threads` report the largest worker's value, with the
   same names and labels.
+- Sentry follows the [Sentry standard](https://github.com/epimorphics/internal/wiki/Sentry):
+  it reports only where `SENTRY_DSN` is set. Events from prod, preprod and dev now arrive
+  as `production`, `staging` and `development`, with the deployment's name in a `deployment`
+  tag, and releases are named `ppd-explorer@<version>`. Tracing and profiling are off.
+  Deployments need no change: `entrypoint.sh` translates `SENTRY_API_KEY` and the old
+  `SENTRY_ENVIRONMENT` values.
 
 ### Fixed
 
