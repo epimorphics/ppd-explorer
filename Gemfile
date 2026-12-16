@@ -32,11 +32,8 @@ gem 'jquery-ui-rails'
 gem 'ostruct'
 gem 'prometheus-client'
 gem 'puma-metrics'
+gem 'sentry-rails', '~> 6.0'
 gem 'yajl-ruby', require: 'yajl'
-
-# Sentry uses stackprof for performance profiling, has to be loaded before Sentry
-gem 'stackprof'
-gem 'sentry-rails', '~> 6.0' # rubocop:disable Bundler/OrderedGems
 
 group :doc do
   gem 'sdoc', require: false
