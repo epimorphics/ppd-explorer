@@ -90,10 +90,15 @@ first and falls back to `.env.development`. `.env.local` is gitignored.
 | `API_SERVICE_URL` | `http://localhost:8888` | Backing SPARQL/data API. Must be an `http` or `https` URL with a host, or the app won't start; the container won't start without it |
 | `PORT` | `3001` | Rails server port |
 | `METRICS_PORT` | `9394` | Prometheus metrics port |
-| `SENTRY_ENABLED` | `false` | Enable Sentry error tracking |
-| `SENTRY_AUTH_TOKEN` | — | Required only for production builds (source map upload) |
-| `SENTRY_API_KEY` | — | Required only if `SENTRY_ENABLED=true` |
+| `SENTRY_DSN` | — | Sentry reports errors only when this is set; leave it unset locally and in CI. See the wiki's [Sentry](https://github.com/epimorphics/internal/wiki/Sentry) page |
+| `SENTRY_ENVIRONMENT` | — | Required with a DSN: `production`, `staging` or `development`. The app won't start with any other value |
+| `SENTRY_DEPLOYMENT` | — | Required with a DSN: the deployment's own name (`prod`, `preprod`, `dev`), sent to Sentry as the `deployment` tag. Also names the deployment in the page title outside production, or `development` when unset |
 | `SENTRY_LOG_LEVEL` | `warn` | Verbosity of the Sentry SDK's own diagnostics, independent of `LOG_LEVEL`. Raise to `debug` to see why an event was or was not sent |
+
+Deployments that set the older `SENTRY_API_KEY` (the DSN) and the deployment's name in
+`SENTRY_ENVIRONMENT` keep working unchanged: `entrypoint.sh` translates them to the
+variables above before Rails starts. `SENTRY_ENABLED`, `SENTRY_BAND` and
+`SENTRY_HOSTNAME` are no longer read.
 
 ## Data API
 

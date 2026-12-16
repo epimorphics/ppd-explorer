@@ -7,10 +7,11 @@ module EnvironmentHelper
   # This module provides helper methods related to the current environment.
   # It can be used to display the current environment in the UI, such as in page headers.
 
-  # Returns the current environment, defaulting to 'development' if not set.
+  # The deployment's own name (prod, preprod, dev), as ops know it, or
+  # 'development' on a local machine where it is not set. Not the Sentry
+  # environment, which calls preprod 'staging'.
   def environment
-    # changing this to default to development for now
-    ENV.fetch('SENTRY_ENVIRONMENT', 'development')
+    ENV.fetch('SENTRY_DEPLOYMENT', nil).presence || 'development'
   end
 
   def environment_title
